@@ -286,8 +286,6 @@ PT = {
         "Um título editado no Studio depois de publicar deixa a tradução salva presa no texto antigo.",
     "Look back (days)": "Olhar para trás (dias)",
     "Also fill in missing languages": "Também preencher idiomas que faltam",
-    "Register the app at developers.tiktok.com, add the Content Posting API with the video.publish and video.upload scopes, then paste the keys here.":
-        "Registre o app em developers.tiktok.com, adicione a Content Posting API com os escopos video.publish e video.upload e cole as chaves aqui.",
     "Client key": "Client key",
     "Client secret": "Client secret",
     "Redirect URI": "URI de redirecionamento",
@@ -750,8 +748,6 @@ PT = {
     "Not set up. Register the app at developers.tiktok.com, then paste the client key and secret into Settings.":
         "Não configurado. Registre o app em developers.tiktok.com e cole a client key e o secret nas Configurações.",
     "How to set up": "Como configurar",
-    "1. Go to developers.tiktok.com and register an app\n2. Add the Content Posting API product with the\n   video.publish and video.upload scopes\n3. Add this redirect URI:\n   %s\n4. Paste the client key and secret into Settings\n\nUntil the app passes TikTok's audit, everything posts as private - that is TikTok's rule, not ours.":
-        "1. Entre em developers.tiktok.com e registre um app\n2. Adicione o produto Content Posting API com os\n   escopos video.publish e video.upload\n3. Adicione esta URI de redirecionamento:\n   %s\n4. Cole a client key e o secret nas Configurações\n\nAté o app passar pela auditoria do TikTok, tudo é postado como privado - regra do TikTok, não nossa.",
     "TikTok: %s": "TikTok: %s",
     "Remove %d row(s) from the TikTok queue?\n\nThe files stay on disk.":
         "Remover %d linha(s) da fila do TikTok?\n\nOs arquivos continuam no disco.",
@@ -861,4 +857,13 @@ PT = {
     "Comment  (disabled on your account)": "Comentar  (desativado na sua conta)",
     "Duet  (disabled on your account)": "Dueto  (desativado na sua conta)",
     "Stitch  (disabled on your account)": "Costura  (desativado na sua conta)",
+    "Add videos…": "Adicionar vídeos…",
+    "Select who can watch": "Escolha quem pode assistir",
+    "Choose videos for TikTok": "Escolha vídeos para o TikTok",
+    "TikTok: added %d video(s).": "TikTok: %d vídeo(s) adicionado(s).",
+    "TikTok: status %s": "TikTok: status %s",
+    "You need to indicate if your content promotes yourself, a third party, or both.":
+        "Você precisa indicar se o conteúdo promove você mesmo, um terceiro ou os dois.",
+    "Add videos from your PC or import your YouTube Shorts, then post each one with its own settings.":
+        "Adicione vídeos do seu PC ou importe os seus Shorts do YouTube e poste cada um com as suas próprias opções.",
 }

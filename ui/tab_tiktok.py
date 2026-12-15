@@ -149,7 +149,8 @@ class TikTokTab(ctk.CTkFrame):
             width=130, corner_radius=T.RADIUS, font=T.font(13, "bold"),
             fg_color=T.ACCENT, hover_color=T.ACCENT_HOV)
         self.post_btn.pack(side="right")
-        for text, cmd, w in (("Import from YouTube", self.import_dialog, 170),
+        for text, cmd, w in (("Add videos…", self.add_files, 130),
+                             ("Import from YouTube", self.import_dialog, 170),
                              ("Edit caption", self.edit_caption, 112),
                              ("Reschedule", self.reschedule, 106),
                              ("Remove", self.remove_selected, 90)):
@@ -223,6 +224,29 @@ class TikTokTab(ctk.CTkFrame):
             self.tree.move(iid, "", pos)
 
     # ----------------------------------------------------------- importar
+    def add_files(self):
+        from tkinter import filedialog
+        paths = filedialog.askopenfilenames(
+            parent=self.winfo_toplevel(), title="Choose videos for TikTok",
+            filetypes=[("Videos", "*.mp4 *.mov *.webm"), ("All files", "*.*")])
+        if not paths:
+            return
+        already = {os.path.normcase(os.path.normpath(r["source_path"]))
+                   for r in tq.load()}
+        today = datetime.now().strftime("%Y-%m-%d")
+        added = 0
+        for path in paths:
+            path = os.path.normpath(path)
+            if os.path.normcase(path) in already:
+                continue
+            already.add(os.path.normcase(path))
+            name = os.path.splitext(os.path.basename(path))[0]
+            tq.add(path, caption=name, scheduled_date=today,
+                   scheduled_time=core.best_time_for_date(self.cfg, today) or "18:00")
+            added += 1
+        self.shell.log("TikTok: added %d video(s)." % added)
+        self.refresh()
+
     def import_dialog(self):
         dlg = ImportDialog(self.winfo_toplevel(), self.cfg)
         self.wait_window(dlg)
@@ -343,7 +367,7 @@ class TikTokTab(ctk.CTkFrame):
             # Exigido pela auditoria: consultar antes de CADA post.
             self._creator = tt.creator_info(self.cfg)
         except tt.TikTokError as e:
-            messagebox.showerror("TikTok", str(e))
+            messagebox.showerror("TikTok", tt.explain(e))
             return
         self._refresh_account()
         dlg = TikTokPostDialog(self.winfo_toplevel(), self._creator, row,
@@ -365,7 +389,11 @@ class TikTokTab(ctk.CTkFrame):
                 branded_content=opts["branded_content"],
                 on_progress=lambda f: post(self.progress.set, f),
                 log=lambda m: post(self.shell.log, m))
+            # TikTok asks clients to follow the post until it is processed.
+            status = tt.wait_for_processing(
+                self.cfg, pid, log=lambda m: post(self.shell.log, m))
             tq.mark_uploaded(row["job_id"], pid)
+            post(self.shell.log, "TikTok: status %s" % status)
             post(self._done, row, None)
         except Exception as e:
             tq.mark_failed(row["job_id"], e)

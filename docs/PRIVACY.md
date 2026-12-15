@@ -38,7 +38,7 @@ ViajanteUp does not sell, share or use your data for anything else.
 ## Permissions requested
 
 - **YouTube:** `youtube.upload` and `youtube.force-ssl`.
-- **TikTok:** `user.info.basic`, `video.upload` and `video.publish`.
+- **TikTok:** `user.info.basic` and `video.publish`.
 - **Meta:** only what posting Reels requires. These are the Page and Instagram publishing permissions.
 
 ## Removing your data

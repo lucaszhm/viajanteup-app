@@ -56,7 +56,11 @@ class SettingsDialog(ctk.CTkToplevel):
                       fg_color=T.ACCENT, hover_color=T.ACCENT_HOV).pack(side="left")
 
         self.update_idletasks()
-        w, h = 700, min(820, parent.winfo_screenheight() - 120)
+        try:
+            scale = ctk.ScalingTracker.get_window_scaling(self) or 1.0
+        except Exception:
+            scale = 1.0
+        w, h = 700, min(820, int((parent.winfo_screenheight() - 120) / scale))
         px, py = parent.winfo_rootx(), parent.winfo_rooty()
         pw = parent.winfo_width()
         self.geometry("%dx%d+%d+%d" % (w, h, px + (pw - w) // 2, max(py - 40, 20)))

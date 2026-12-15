@@ -34,8 +34,8 @@ PANES = {
                      "now, clear failed."),
     "youtube": ("YouTube queue", "Drag videos in, set a title and a date. "
                                  "Uploads happen on their own."),
-    "tiktok": ("TikTok queue", "The same Shorts, posted to TikTok. Captions "
-                               "come from the YouTube metadata."),
+    "tiktok": ("TikTok queue", "Add videos from your PC or import your YouTube "
+                               "Shorts, then post each one with its own settings."),
     "meta": ("Facebook & Instagram", "Each Short also goes out as a Reel at its "
                                      "YouTube go-live. Long videos go to the "
                                      "Facebook Page."),

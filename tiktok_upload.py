@@ -38,7 +38,7 @@ TOKEN_PATH = os.path.join(BASE_DIR, "tiktok_token.json")
 
 API = "https://open.tiktokapis.com/v2"
 AUTH_URL = "https://www.tiktok.com/v2/auth/authorize/"
-SCOPES = "user.info.basic,video.upload,video.publish"
+SCOPES = "user.info.basic,video.publish"
 
 # Regras de chunk do TikTok: minimo 5 MB, maximo 64 MB por pedaco.
 MIN_CHUNK = 5 * 1024 * 1024
@@ -245,22 +245,6 @@ def plan_chunks(size):
     return chunk, int(count)
 
 
-def init_inbox_upload(cfg, size):
-    chunk, count = plan_chunks(size)
-    data = _request(API + "/post/publish/inbox/video/init/", data={
-        "source_info": {
-            "source": "FILE_UPLOAD",
-            "video_size": size,
-            "chunk_size": chunk,
-            "total_chunk_count": count,
-        }}, headers={"Authorization": "Bearer %s" % access_token(cfg)})
-    d = (data or {}).get("data") or {}
-    if not d.get("upload_url") or not d.get("publish_id"):
-        raise TikTokError("init returned no upload_url: %s"
-                          % json.dumps(data)[:300])
-    return d["publish_id"], d["upload_url"], chunk, count
-
-
 def _put_chunk(upload_url, blob, first, last, total, mime):
     req = urllib.request.Request(upload_url, data=blob, method="PUT", headers={
         "Content-Type": mime,
@@ -303,42 +287,33 @@ def _send_file(upload_url, path, size, chunk, count, on_progress=None):
     return sent
 
 
-def upload_to_inbox(cfg, path, on_progress=None, log=print):
-    """Sobe um video para a caixa de entrada. Devolve o publish_id.
-
-    Lembrete: nao envia legenda - o modo inbox nao aceita. Voce escreve no app.
-    """
-    if not os.path.exists(path):
-        raise TikTokError("File not found: %s" % path)
-    size = os.path.getsize(path)
-    publish_id, url, chunk, count = init_inbox_upload(cfg, size)
-    log("TikTok: uploading %s (%.1f MB) in %d chunk(s)"
-        % (os.path.basename(path), size / 1048576.0, count))
-
-    _send_file(url, path, size, chunk, count, on_progress)
-    log("TikTok: sent. It lands in your TikTok inbox as a draft.")
-    return publish_id
-
-
 def publish_status(cfg, publish_id):
+    """(status, fail_reason) of a post, from /post/publish/status/fetch/."""
     data = _request(API + "/post/publish/status/fetch/",
                     data={"publish_id": publish_id},
                     headers={"Authorization": "Bearer %s" % access_token(cfg)})
-    return ((data or {}).get("data") or {}).get("status", "UNKNOWN")
+    d = (data or {}).get("data") or {}
+    return d.get("status", "UNKNOWN"), d.get("fail_reason", "")
 
 
-def wait_for_processing(cfg, publish_id, tries=10, delay=6, log=print):
-    """Melhor esforco: o rascunho pode levar um tempo para aparecer no app."""
+def wait_for_processing(cfg, publish_id, tries=12, delay=5, log=print):
+    """Polls the post status for about a minute (TikTok asks clients to poll).
+
+    Returns the last status. Raises TikTokError if TikTok reports FAILED."""
+    status = "UNKNOWN"
     for _ in range(tries):
         try:
-            st = publish_status(cfg, publish_id)
+            status, reason = publish_status(cfg, publish_id)
         except TikTokError as e:
-            log("TikTok: could not read status (%s)" % e)
+            log("TikTok: could not read the post status (%s)" % e)
             return "UNKNOWN"
-        if st in ("PUBLISH_COMPLETE", "SEND_TO_USER_INBOX", "FAILED"):
-            return st
+        if status == "FAILED":
+            raise TikTokError("TikTok could not publish the video: %s"
+                              % (reason or "no reason given"))
+        if status == "PUBLISH_COMPLETE":
+            return status
         time.sleep(delay)
-    return "PROCESSING"
+    return status
 
 
 # ---------------------------------------------------------------------------
@@ -374,6 +349,8 @@ MUSIC_CONSENT = "By posting, you agree to TikTok's Music Usage Confirmation."
 BRANDED_CONSENT = ("By posting, you agree to TikTok's Branded Content Policy "
                    "and Music Usage Confirmation.")
 YOUR_BRAND_NOTE = "Your video will be labeled as 'Promotional content'."
+COMMERCIAL_HINT = ("You need to indicate if your content promotes yourself, "
+                   "a third party, or both.")
 BRANDED_NOTE = "Your video will be labeled as 'Paid partnership'."
 
 
@@ -386,6 +363,10 @@ def creator_info(cfg):
     """
     data = _request(API + "/post/publish/creator_info/query/", data={},
                     headers={"Authorization": "Bearer %s" % access_token(cfg)})
+    err = (data or {}).get("error") or {}
+    if err.get("code") not in (None, "", "ok"):
+        # e.g. spam_risk_too_many_posts: the creator cannot post right now.
+        raise TikTokError("%s: %s" % (err.get("code"), err.get("message", "")))
     d = (data or {}).get("data") or {}
     if not d.get("privacy_level_options"):
         raise TikTokError("creator_info returned no privacy options: %s"
@@ -438,9 +419,9 @@ def build_post_info(title, privacy_level, disable_comment=True,
         "disable_stitch": bool(disable_stitch),
         "video_cover_timestamp_ms": int(cover_ms or 0),
     }
-    if your_brand or branded_content:
-        info["brand_content_toggle"] = bool(branded_content)
-        info["brand_organic_toggle"] = bool(your_brand)
+    # Marked required in the API reference: always sent, False when off.
+    info["brand_content_toggle"] = bool(branded_content)
+    info["brand_organic_toggle"] = bool(your_brand)
     return info
 
 

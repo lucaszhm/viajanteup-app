@@ -72,13 +72,28 @@ class NavButton(ctk.CTkButton):
 class AppShell(Root):
     """Janela principal. As abas se registram com add_page()."""
 
+    def _fit_to_screen(self, w, h, min_w, min_h):
+        """Size in CTk units that fits the screen at any Windows display scale.
+
+        CTk multiplies geometry by the display scale (1.5 at 150%), while the
+        screen size is in real pixels: 740 tall becomes 1110 px and runs past
+        a 1080p screen. Leave room for the taskbar."""
+        try:
+            scale = ctk.ScalingTracker.get_window_scaling(self) or 1.0
+        except Exception:
+            scale = 1.0
+        avail_w = int((self.winfo_screenwidth() - 40) / scale)
+        avail_h = int((self.winfo_screenheight() - 100) / scale)
+        w, h = min(w, avail_w), min(h, avail_h)
+        self.minsize(min(min_w, w), min(min_h, h))
+        self.geometry("%dx%d+%d+%d" % (w, h, 20, 10))
+
     def __init__(self, cfg=None, title=APP_NAME, mode="dark"):
         self.cfg = cfg if cfg is not None else {}
         T.apply_mode(mode)
         super().__init__()
         self.title(title)
-        self.geometry("1180x740")
-        self.minsize(1000, 640)
+        self._fit_to_screen(1180, 740, 1000, 640)
         self.configure(fg_color=T.BG_APP)
 
         # coluna 0 = sidebar (fixa), coluna 1 = conteudo (estica)

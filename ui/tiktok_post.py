@@ -73,7 +73,13 @@ class TikTokPostDialog(ctk.CTkToplevel):
 
         self._revalidate()
         self.update_idletasks()
-        w, h = 680, min(820, parent.winfo_screenheight() - 120)
+        # CTk scales geometry by the Windows display scale; the screen height
+        # is in real pixels. Divide, or at 150% the Post button falls off.
+        try:
+            scale = ctk.ScalingTracker.get_window_scaling(self)
+        except Exception:
+            scale = 1.0
+        w, h = 680, min(820, int((parent.winfo_screenheight() - 120) / scale))
         px, py = parent.winfo_rootx(), parent.winfo_rooty()
         pw = parent.winfo_width()
         self.geometry("%dx%d+%d+%d" % (w, h, px + (pw - w) // 2, max(py - 30, 20)))
@@ -168,32 +174,45 @@ class TikTokPostDialog(ctk.CTkToplevel):
                             pady=(4, T.PAD))
         self.caption.bind("<KeyRelease>", lambda _e: self._revalidate())
 
-    # --- required: privacy, with NO default --------------------------------
+    # --- required: privacy, a dropdown with NO default -----------------------
+    PICK = "Select who can watch"
+
     def _privacy(self, parent, row):
         c = self._card(parent, row, "Who can watch this video")
-        ctk.CTkLabel(c, text="Pick one - there is no default on purpose.",
-                     font=T.F_SMALL(), text_color=T.TEXT_MUTED,
-                     anchor="w").grid(row=1, column=0, sticky="w", padx=T.PAD)
         self.privacy = ctk.StringVar(value="")        # <- deliberately empty
-        opts = self.info.get("privacy_level_options") or []
-        self.privacy_btns = {}
-        for i, opt in enumerate(opts):
-            self.privacy_btns[opt] = ctk.CTkRadioButton(
-                c, text=tt.PRIVACY_LABELS_TT.get(opt, opt), value=opt,
-                variable=self.privacy, command=self._revalidate,
-                font=T.F_BODY(), text_color=T.TEXT, fg_color=T.ACCENT,
-                hover_color=T.ACCENT_HOV, radiobutton_width=18,
-                radiobutton_height=18)
-            self.privacy_btns[opt].grid(row=2 + i, column=0, sticky="w",
-                                        padx=T.PAD + 4, pady=5)
-        # TikTok: with Branded content on, "Only me" is greyed out with a reason.
+        self._label_to_opt = {}
+        self.privacy_menu = ctk.CTkOptionMenu(
+            c, values=[], command=self._pick_privacy, width=280, height=34,
+            corner_radius=T.RADIUS, font=T.F_BODY(), fg_color=T.BG_APP,
+            text_color=T.TEXT, button_color=T.BORDER,
+            button_hover_color=T.BG_HOVER, dropdown_font=T.F_BODY())
+        self.privacy_menu.grid(row=1, column=0, sticky="w", padx=T.PAD)
+        self.privacy_menu.set(self.PICK)
+        # TikTok: branded content cannot be private, so "Only me" leaves the
+        # list while Branded content is ticked, with this reason shown.
         self.private_note = ctk.CTkLabel(
             c, text="Branded content visibility cannot be set to private.",
             font=T.F_SMALL(), text_color=T.TEXT_MUTED, anchor="w")
-        self.private_note.grid(row=2 + len(opts), column=0, sticky="w",
-                               padx=T.PAD + 30)
+        self.private_note.grid(row=2, column=0, sticky="w", padx=T.PAD,
+                               pady=(4, 0))
         self.private_note.grid_remove()
-        ctk.CTkLabel(c, text="", height=4).grid(row=3 + len(opts), column=0)
+        ctk.CTkLabel(c, text="", height=6).grid(row=3, column=0)
+        self._fill_privacy(branded=False)
+
+    def _fill_privacy(self, branded):
+        from i18n import tr
+        opts = [o for o in (self.info.get("privacy_level_options") or [])
+                if not (branded and o == "SELF_ONLY")]
+        self._label_to_opt = {tr(tt.PRIVACY_LABELS_TT.get(o, o)): o for o in opts}
+        self.privacy_menu.configure(values=list(self._label_to_opt))
+        if self.privacy.get() and self.privacy.get() not in opts:
+            self.privacy.set("")
+        if not self.privacy.get():
+            self.privacy_menu.set(tr(self.PICK))
+
+    def _pick_privacy(self, label):
+        self.privacy.set(self._label_to_opt.get(label, ""))
+        self._revalidate()
 
     # --- required: interactions off, greyed out when the account disables ---
     def _interactions(self, parent, row):
@@ -235,19 +254,16 @@ class TikTokPostDialog(ctk.CTkToplevel):
                         text_color=T.TEXT, fg_color=T.ACCENT,
                         hover_color=T.ACCENT_HOV, corner_radius=4).pack(
             anchor="w", pady=4)
-        self.your_brand_note = ctk.CTkLabel(
-            self.brand_box, text=tt.YOUR_BRAND_NOTE, font=T.F_SMALL(),
-            text_color=T.TEXT_MUTED, anchor="w")
-        self.your_brand_note.pack(anchor="w", padx=(28, 0))
         ctk.CTkCheckBox(self.brand_box, text="Branded content", variable=self.branded,
                         command=self._revalidate, font=T.F_BODY(),
                         text_color=T.TEXT, fg_color=T.ACCENT,
                         hover_color=T.ACCENT_HOV, corner_radius=4).pack(
             anchor="w", pady=(10, 4))
-        self.branded_note = ctk.CTkLabel(
-            self.brand_box, text=tt.BRANDED_NOTE, font=T.F_SMALL(),
-            text_color=T.TEXT_MUTED, anchor="w")
-        self.branded_note.pack(anchor="w", padx=(28, 0))
+        self.brand_note = ctk.CTkLabel(
+            self.brand_box, text="", font=T.F_SMALL(),
+            text_color=T.TEXT_MUTED, anchor="w", justify="left",
+            wraplength=540)
+        self.brand_note.pack(anchor="w", pady=(6, 0))
         self.brand_box.grid_remove()
         ctk.CTkLabel(c, text="", height=6).grid(row=3, column=0)
 
@@ -295,16 +311,17 @@ class TikTokPostDialog(ctk.CTkToplevel):
         else:
             self.bc_link.pack_forget()
 
-        only_me = self.privacy_btns.get("SELF_ONLY")
-        if only_me is not None:
-            if self.branded.get():
-                if self.privacy.get() == "SELF_ONLY":
-                    self.privacy.set("")
-                only_me.configure(state="disabled")
-                self.private_note.grid()
-            else:
-                only_me.configure(state="normal")
-                self.private_note.grid_remove()
+        self._fill_privacy(branded=self.branded.get())
+        if self.branded.get():
+            self.private_note.grid()
+        else:
+            self.private_note.grid_remove()
+        if self.branded.get():
+            self.brand_note.configure(text=tt.BRANDED_NOTE, text_color=T.TEXT_MUTED)
+        elif self.your_brand.get():
+            self.brand_note.configure(text=tt.YOUR_BRAND_NOTE, text_color=T.TEXT_MUTED)
+        else:
+            self.brand_note.configure(text=tt.COMMERCIAL_HINT, text_color=T.WARN)
 
         problems = []
         if not self.privacy.get():
