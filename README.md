@@ -56,4 +56,4 @@ Output: `dist\ViajanteUp\ViajanteUp.exe`, with `assets\` and `bin\` copied next 
 
 License: [MIT](LICENSE). Support: lm_carneiro@hotmail.com
 
-Privacy policy and terms: [docs/PRIVACY.md](docs/PRIVACY.md), [docs/TERMS.md](docs/TERMS.md).
+Site, privacy policy and terms: https://lucaszhm.github.io/viajanteup/ (source: [docs/PRIVACY.md](docs/PRIVACY.md), [docs/TERMS.md](docs/TERMS.md)).
