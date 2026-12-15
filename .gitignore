@@ -1,0 +1,36 @@
+# --- secrets: never commit ---------------------------------------------------
+client_secret.json
+app_keys.json
+token.json
+*.token.json
+tiktok_token.json
+meta_token.json
+config.json
+
+# --- user data (lives in %APPDATA%\ViajanteUp, but just in case) -------------
+queue_data.csv
+queue_*.csv
+stats.csv
+long_uploads.csv
+logs/
+cache/
+*.mp4
+*.mov
+*.m4v
+*.webm
+
+# --- bundled tools: downloaded at build time, not versioned ------------------
+bin/
+
+# --- build output ------------------------------------------------------------
+dist/
+build/
+*.exe
+__pycache__/
+*.pyc
+
+# --- OS / editor ---------------------------------------------------------------
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

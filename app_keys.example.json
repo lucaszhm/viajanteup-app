@@ -1,0 +1,5 @@
+{
+  "tiktok_client_key": "",
+  "tiktok_client_secret": "",
+  "tiktok_redirect_uri": "http://127.0.0.1:*/callback/"
+}
